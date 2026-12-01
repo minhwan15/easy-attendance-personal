@@ -16,9 +16,11 @@ test('waiting means submitted; completed attendance still participates; missing 
  assert.deepEqual(report.items.map(r=>r.status),['submitted','submitted','received','missing']);
  assert.deepEqual(saved,before);
 });
-test('unuploaded types, out-of-scope dates, future, experience and university exams are not missing',()=>{
+test('unuploaded types, out-of-scope dates, future and experience are not missing; university exams are checked',()=>{
  const source={absence:{...imports().absence,start:'2026-10-12',end:'2026-10-16'}};
- assert.equal(compareParentReports([record('2026-10-10'),record('2026-10-14','조퇴'),record('2026-10-17'),record('2026-10-14','결석',{category:'experience'}),record('2026-10-14','결석',{id:'exam-30801-2026-10-14'})],source,'2026-10-16').items.length,0);
+ assert.equal(compareParentReports([record('2026-10-10'),record('2026-10-14','조퇴'),record('2026-10-17'),record('2026-10-14','결석',{category:'experience'})],source,'2026-10-16').items.length,0);
+  // 대학별고사(출석인정 결석)도 학부모 신고서 대조 대상
+  assert.equal(compareParentReports([record('2026-10-14','결석',{id:'exam-30801-2026-10-14'})],source,'2026-10-16').items.length,1);
 });
 test('student ID, name and kind must match; returned reports remain attention items',()=>{
  const source=imports();

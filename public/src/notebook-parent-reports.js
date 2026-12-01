@@ -86,7 +86,7 @@ export function compareParentReports(records,imports,today){
     const index=new Map();for(const row of source.rows){const id=row.studentId+'|'+row.kind;index.set(id,[...(index.get(id)||[]),row]);}indices[key]=index;
   }
   for(const record of records){
-    if(excludedReportRecord(record)||record.category!=='attendance'||String(record.id).startsWith('exam-')||!kinds.includes(record.attendanceType)||!/^[1-3]\d{4}$/.test(record.studentId||'')||!record.studentName)continue;
+    if(excludedReportRecord(record)||record.category!=='attendance'||!kinds.includes(record.attendanceType)||!/^[1-3]\d{4}$/.test(record.studentId||'')||!record.studentName)continue;
     const days=record.attendanceDates?.length?record.attendanceDates:[record.startDate];
     for(const date of days){
       if(!isDate(date)||date>today)continue;
