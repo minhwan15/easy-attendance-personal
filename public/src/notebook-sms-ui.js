@@ -1,4 +1,13 @@
-import { suggestFromMessage, recordFromMessage } from './notebook-sms.js';
+import { suggestFromMessage as suggestRaw, recordFromMessage } from './notebook-sms.js';
+// 번호 끝 4자리 → 학생(이 기기에만 저장). 같은 이름 학생이 여럿일 때 다음부터 자동으로 고르는 데 씁니다.
+const SENDER_KEY = 'easy-attendance-sms-senders';
+const senderMap = () => { try { return JSON.parse(localStorage.getItem(SENDER_KEY) || '{}') || {}; } catch { return {}; } };
+const rememberSender = (from, studentId) => { if (!from || !studentId) return; try { const map = senderMap(); map[from] = studentId; localStorage.setItem(SENDER_KEY, JSON.stringify(map)); } catch {} };
+const suggestFor = (item, students, today, pickId = '') => {
+  const s = suggestRaw(item.text, students, today, { from: item.from || '', senderMap: senderMap() });
+  if (pickId) { const student = students.find(x => x.studentId === pickId); if (student) { s.student = student; s.fields.studentId = student.studentId; s.fields.studentName = student.studentName || student.name; s.candidates = []; s.ready = Boolean(s.fields.reason && (s.fields.attendanceType !== '조퇴' || s.fields.periods)); } }
+  return s;
+};
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const time = iso => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
@@ -31,9 +40,9 @@ export function mountSmsInbox({ root, demo, students, today, save, notify, onSav
   function render() {
     if (compact && !items.length) { root.innerHTML = enabled ? '<p class="sms-quiet">받은 문자 <b>0</b>건 · 학부모 문자 연동 켜짐 <button type="button" class="text-btn" data-sms-refresh>새로 확인</button></p>' : ''; bind(); return; }
     const cards = items.slice().sort((a, b) => a.receivedAt.localeCompare(b.receivedAt)).map(item => {
-      const s = suggestFromMessage(item.text, students, today), f = s.fields;
-      const summary = s.student ? `${esc(s.student.studentId)} ${esc(s.student.studentName || s.student.name)} · ${esc(f.reasonType)} ${esc(f.attendanceType)}${f.reason ? ` · ${esc(f.reason)}` : ''}${f.periods ? ` · ${esc(f.periods)}` : ''}` : '학생을 찾지 못했습니다 · 고쳐서 등록하세요';
-      return `<article class="sms-card ${s.ready ? '' : 'sms-unsure'}"><div class="sms-meta"><span>${esc(time(item.receivedAt))}</span>${item.from ? `<span>···${esc(item.from)}</span>` : ''}</div><p class="sms-text">${esc(item.text)}</p><p class="sms-guess">→ ${summary}</p><div class="sms-actions"><button type="button" class="btn small primary" data-sms-accept="${esc(item.id)}" ${s.ready ? '' : 'disabled'}>확인 · 등록</button><button type="button" class="btn small" data-sms-edit="${esc(item.id)}">고쳐서 등록</button><button type="button" class="text-btn" data-sms-dismiss="${esc(item.id)}">무시</button></div></article>`;
+      const s = suggestFor(item, students, today), f = s.fields;
+      const summary = s.student ? `${esc(s.student.studentId)} ${esc(s.student.studentName || s.student.name)} · ${esc(f.reasonType)} ${esc(f.attendanceType)}${f.reason ? ` · ${esc(f.reason)}` : ''}${f.periods ? ` · ${esc(f.periods)}` : ''}` : s.candidates?.length ? `학생이 여럿입니다 · 아래에서 고르세요 · ${esc(f.reasonType)} ${esc(f.attendanceType)}${f.reason ? ` · ${esc(f.reason)}` : ''}` : '학생을 찾지 못했습니다 · 고쳐서 등록하세요';
+      return `<article class="sms-card ${s.ready ? '' : 'sms-unsure'}"><div class="sms-meta"><span>${esc(time(item.receivedAt))}</span>${item.from ? `<span>···${esc(item.from)}</span>` : ''}</div><p class="sms-text">${esc(item.text)}</p><p class="sms-guess">→ ${summary}</p><div class="sms-actions">${s.candidates?.length ? s.candidates.map(c => `<button type="button" class="btn small primary" data-sms-pick="${esc(item.id)}|${esc(c.studentId)}">${esc(c.studentName || c.name)}(${Number(c.studentId.slice(3))}번)으로 등록</button>`).join('') : `<button type="button" class="btn small primary" data-sms-accept="${esc(item.id)}" ${s.ready ? '' : 'disabled'}>확인 · 등록</button>`}<button type="button" class="btn small" data-sms-edit="${esc(item.id)}">고쳐서 등록</button><button type="button" class="text-btn" data-sms-dismiss="${esc(item.id)}">무시</button></div></article>`;
     }).join('');
     const setup = compact ? '' : demo ? '<p class="sms-help">예시 문자입니다. 실제로 쓰려면 로그인한 뒤 이 자리에 나오는 ‘학부모 문자 자동 연동’을 켜세요.</p>' : `<details class="sms-setup" ${enabled ? '' : ''}><summary>${enabled ? '문자 자동 연동 · 켜짐' : '선택 기능 · 학부모 문자 자동 연동'}</summary>${enabled ? `<p>폰에 받은 학부모 문자가 이 연동 주소로 전달되면 여기에 모입니다. 교사가 확인을 눌러야 기록됩니다.</p>${url ? `<div class="sms-url"><input readonly value="${esc(url)}" aria-label="연동 주소"><button type="button" class="btn small" data-sms-copy>주소 복사</button></div><p class="sms-warn">이 주소는 지금 한 번만 보입니다. 다른 사람에게 알려주지 마세요.</p>` : '<p class="sms-help">주소를 잃어버렸으면 ‘새 주소 만들기’를 누르세요. 예전 주소는 바로 막힙니다.</p>'}${guide()}<div class="sms-actions"><button type="button" class="btn small" data-sms-enable>새 주소 만들기</button><button type="button" class="text-btn" data-sms-disable>연동 끄기</button></div>` : `<p>아침에 온 학부모 문자를 폰이 자동으로 이 앱에 넘겨 주면, ‘받은 문자’에 모아 학생·사유를 미리 채워 둡니다. 선생님은 확인만 누르면 됩니다.</p><p class="sms-help">문자 내용은 반 계정에 암호화해 3일 동안만 보관합니다. 폰에 문자 전달 앱(안드로이드) 또는 단축어(아이폰) 설정이 한 번 필요합니다.</p><button type="button" class="btn small primary" data-sms-enable>연동 켜고 주소 만들기</button>`}</details>`;
     root.innerHTML = `<section class="sms-inbox"${!enabled && !items.length ? ' data-empty' : ''}>${enabled || items.length ? `<div class="sms-head"><h2>받은 문자 <span>${items.length}</span></h2><button type="button" class="text-btn" data-sms-refresh>새로 확인</button></div>${cards || '<p class="sms-empty">새로 온 학부모 문자가 없습니다.</p>'}` : ''}${setup}</section>`;
@@ -43,16 +52,25 @@ export function mountSmsInbox({ root, demo, students, today, save, notify, onSav
   function bind() {
     root.querySelectorAll('[data-sms-accept]').forEach(button => button.onclick = async () => {
       if (busy) return; const item = items.find(entry => entry.id === button.dataset.smsAccept); if (!item) return;
-      const s = suggestFromMessage(item.text, students, today); if (!s.ready) return;
+      const s = suggestFor(item, students, today); if (!s.ready) return;
       busy = true; button.disabled = true;
-      try { await save(recordFromMessage(item, s, today), null); await dismiss([item.id]); notify(`${s.student.studentName || s.student.name} ${s.fields.attendanceType} 기록을 등록했습니다.`); onSaved(); }
+      try { await save(recordFromMessage(item, s, today), null); rememberSender(item.from, s.student.studentId); await dismiss([item.id]); notify(`${s.student.studentName || s.student.name} ${s.fields.attendanceType} 기록을 등록했습니다.`); onSaved(); }
       catch (error) { notify(error.message); button.disabled = false; }
       finally { busy = false; }
     });
     root.querySelectorAll('[data-sms-edit]').forEach(button => button.onclick = async () => {
       const item = items.find(entry => entry.id === button.dataset.smsEdit); if (!item) return;
-      fillForm(suggestFromMessage(item.text, students, today), item);
+      fillForm(suggestFor(item, students, today), item);
       try { await dismiss([item.id]); render(); } catch (error) { notify(error.message); }
+    });
+    root.querySelectorAll('[data-sms-pick]').forEach(button => button.onclick = async () => {
+      if (busy) return; const [id, studentId] = button.dataset.smsPick.split('|'); const item = items.find(entry => entry.id === id); if (!item) return;
+      const s = suggestFor(item, students, today, studentId);
+      if (!s.ready) { fillForm(s, item); try { await dismiss([item.id]); render(); } catch (error) { notify(error.message); } return; }
+      busy = true; button.disabled = true;
+      try { await save(recordFromMessage(item, s, today), null); rememberSender(item.from, studentId); await dismiss([item.id]); notify(`${s.student.studentName || s.student.name} ${s.fields.attendanceType} 기록을 등록했습니다.`); onSaved(); }
+      catch (error) { notify(error.message); button.disabled = false; }
+      finally { busy = false; }
     });
     root.querySelectorAll('[data-sms-dismiss]').forEach(button => button.onclick = async () => {
       try { await dismiss([button.dataset.smsDismiss]); render(); } catch (error) { notify(error.message); }

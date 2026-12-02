@@ -198,7 +198,7 @@ function attendanceContext(text) {
   intents.sort((a,b)=>a.index-b.index);
   const last=intents.at(-1);
   const symptoms=[];
-  if(/생리\s*(?:통|결석)/.test(text))symptoms.push('생리통');
+  if(/생리\s*(?:통|결석)|생결/.test(text))symptoms.push('생리통');
   else {
     if(/허리[^.!?]{0,18}(?:아프|아파|아픈|통증)|허리통증/.test(compact))symptoms.push('허리 통증');
     if(/복통|배(?:가|를)?[^.!?]{0,18}(?:아프|아파|아픈|통증)|배탈/.test(compact))symptoms.push('복통');
@@ -210,10 +210,10 @@ function attendanceContext(text) {
   return {illness,reason,type:last?.type||'',relative:last?.relative||'',intent:!!last};
 }
 function menstrualContext(text) {
-  const mentioned=/생리\s*(?:통|결석)/.test(text);
+  const mentioned=/생리\s*(?:통|결석)|생결/.test(text);
   const followup=/(?:신고서|신청서|서류|제출|올라오)/.test(text);
   const intent=/(?:결석\s*(?:을\s*)?(?:쓰|사용|하겠|합니다|할게|해야|했|입니다|신청하)|(?:오늘|내일|금일|하루)[\s\S]{0,50}집에서\s*(?:쉬|쉴)|등교(?:를)?\s*(?:못|하지\s*못|하지\s*않)|학교(?:에)?\s*(?:못|가지\s*못))/.test(text);
-  const absence=mentioned&&(intent||(!followup&&/생리\s*결석/.test(text)));
+  const absence=mentioned&&(intent||(!followup&&/생리\s*결석|생결/.test(text)));
   return {mentioned,absence,followup,intent};
 }
 
