@@ -10,8 +10,8 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <fonts count="3"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="14"/><name val="맑은 고딕"/></font></fonts>
 <fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFEAF2EC"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFFFF1B8"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFD7F0DC"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFF6C7"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFDCB8"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFFDE2E2"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFF3F6F4"/></patternFill></fill></fills>
 <borders count="2"><border/><border><left style="thin"><color rgb="FF9AA59E"/></left><right style="thin"><color rgb="FF9AA59E"/></right><top style="thin"><color rgb="FF9AA59E"/></top><bottom style="thin"><color rgb="FF9AA59E"/></bottom></border></borders>
