@@ -6,7 +6,7 @@ const validStudentId = value => /^[1-3]\d{4}$/.test(value) && Number(value.slice
 
 /** Day baselines are deliberately separate from the older application-count baseline. */
 export function normalizeExperienceSettings(input = {}) {
-  if (!object(input) || Object.keys(input).some(key => !['blockedDates', 'baselineDays', 'warningPhrases', 'weekdayLessons', 'dayLessons', 'neisRegion'].includes(key))) throw new Error('체험학습 표 설정을 확인해 주세요.');
+  if (!object(input) || Object.keys(input).some(key => !['blockedDates', 'baselineDays', 'warningPhrases', 'weekdayLessons', 'dayLessons', 'neisRegion', 'neisApplied'].includes(key))) throw new Error('체험학습 표 설정을 확인해 주세요.');
   const blockedDates = Object.hasOwn(input, 'blockedDates') ? input.blockedDates : [];
   if (!Array.isArray(blockedDates) || blockedDates.length > 3660 || !blockedDates.every(isDate)) throw new Error('체험학습 제외 날짜를 확인해 주세요.');
   const baseline = Object.hasOwn(input, 'baselineDays') ? input.baselineDays : {};
@@ -29,8 +29,23 @@ export function normalizeExperienceSettings(input = {}) {
   if (Object.hasOwn(input, 'warningPhrases')) result.warningPhrases = normalizeWarningPhrases(input.warningPhrases);
   if (Object.hasOwn(input, 'weekdayLessons')) result.weekdayLessons = normalizeWeekdayLessons(input.weekdayLessons);
   if (Object.hasOwn(input, 'dayLessons')) result.dayLessons = normalizeDayLessons(input.dayLessons);
+  if (Object.hasOwn(input, 'neisApplied')) result.neisApplied = normalizeNeisApplied(input.neisApplied);
   if (Object.hasOwn(input, 'neisRegion')) { if (!validNeisRegion(input.neisRegion)) throw new Error('나이스 지역을 확인해 주세요.'); result.neisRegion = input.neisRegion; }
   return result;
+}
+
+/** 나이스 교외체험학습 현황(상신·완결) 업로드 결과: {at, dates:{학번:[날짜]}} */
+export function normalizeNeisApplied(input) {
+  if (!object(input) || !object(input.dates)) throw new Error('나이스 현황 자료를 확인해 주세요.');
+  const at = typeof input.at === 'string' && input.at.length <= 40 ? input.at : '';
+  const entries = Object.entries(input.dates).sort(([a], [b]) => a.localeCompare(b));
+  if (entries.length > 1000) throw new Error('나이스 현황 학생 수가 너무 많습니다.');
+  const dates = {};
+  for (const [studentId, list] of entries) {
+    if (!validStudentId(studentId) || !Array.isArray(list) || list.length > 400 || !list.every(isDate)) throw new Error('나이스 현황 자료를 확인해 주세요.');
+    if (list.length) dates[studentId] = [...new Set(list)].sort();
+  }
+  return { at, dates };
 }
 
 /** 같은 달 반복 경고 문구: 공백 정리, 중복 제거, 1~20자, 최대 20개. */
