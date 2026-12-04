@@ -7,8 +7,9 @@ export function parseNeisExperienceList(rows, { from = '' } = {}) {
   if (headerAt < 0) throw new Error('나이스 교외체험학습 신청 목록 엑셀이 아닙니다(‘신청서 체험기간’ 열을 찾지 못했습니다).');
   const head = rows[headerAt].map(clean), col = name => head.indexOf(name);
   const [grade, cls, num, period, status] = [col('학년'), col('반'), col('번호'), col('신청서체험기간'), col('신청서진행상태')];
+  const [rPeriod, rStatus] = [col('보고서체험기간'), col('보고서진행상태')];
   if ([grade, cls, num, period].some(i => i < 0)) throw new Error('학년·반·번호 열을 찾지 못했습니다.');
-  const classes = {}, skipped = { cancelled: 0, notSubmitted: 0 };
+  const classes = {}, reports = {}, skipped = { cancelled: 0, notSubmitted: 0 };
   let used = 0;
   for (const row of rows.slice(headerAt + 1)) {
     if (!row || !row[period]) continue;
@@ -21,12 +22,14 @@ export function parseNeisExperienceList(rows, { from = '' } = {}) {
     if (!m) continue;
     const start = `${m[1]}-${m[2]}-${m[3]}`, end = `${m[4]}-${m[5]}-${m[6]}`;
     const id = `${g}${String(c).padStart(2, '0')}${String(n).padStart(2, '0')}`, key = `${g}${String(c).padStart(2, '0')}`;
-    for (const d = new Date(`${start}T12:00:00Z`); d.toISOString().slice(0, 10) <= end; d.setUTCDate(d.getUTCDate() + 1)) {
-      const date = d.toISOString().slice(0, 10);
-      if ([0, 6].includes(d.getUTCDay()) || PUBLIC_HOLIDAYS.has(date) || (from && date < from)) continue;
-      ((classes[key] ||= {})[date] ||= []).includes(id) || classes[key][date].push(id);
+    const days = (a, b) => { const out = []; for (const d = new Date(`${a}T12:00:00Z`); d.toISOString().slice(0, 10) <= b; d.setUTCDate(d.getUTCDate() + 1)) { const date = d.toISOString().slice(0, 10); if (![0, 6].includes(d.getUTCDay()) && !PUBLIC_HOLIDAYS.has(date) && !(from && date < from)) out.push(date); } return out; };
+    for (const date of days(start, end)) ((classes[key] ||= {})[date] ||= []).includes(id) || classes[key][date].push(id);
+    // 결과보고서까지 결재 완결된 날짜
+    if (rStatus >= 0 && !/접수취소/.test(clean(row[rStatus])) && /^완결$/.test(clean(row[rStatus + 1]))) {
+      const rm = String(row[rPeriod] || row[period]).match(/(\d{4})\.(\d{2})\.(\d{2}).*?~\s*(\d{4})\.(\d{2})\.(\d{2})/);
+      if (rm) for (const date of days(`${rm[1]}-${rm[2]}-${rm[3]}`, `${rm[4]}-${rm[5]}-${rm[6]}`)) ((reports[key] ||= {})[date] ||= []).includes(id) || reports[key][date].push(id);
     }
     used++;
   }
-  return { classes, used, skipped };
+  return { classes, reports, used, skipped };
 }

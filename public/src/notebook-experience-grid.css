@@ -65,5 +65,6 @@
 }
 /* 나이스 상신·완결 확인된 칸: 파란색 */
 .experience-grid .eg-cell.eg-application.eg-neis-ok,.experience-grid .eg-legend.eg-neis-ok{background:#d6e6ff!important;color:#123f7a!important}
+.experience-grid .eg-cell.eg-report.eg-neis-ok,.experience-grid .eg-legend.eg-report.eg-neis-ok{background:#4f86d6!important;color:#fff!important}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .experience-grid .eg-cell.eg-application.eg-neis-ok,:root:not([data-theme=light]) .experience-grid .eg-legend.eg-neis-ok{background:#1f3b63!important;color:#cfe2ff!important}}
 :root[data-theme=dark] .experience-grid .eg-cell.eg-application.eg-neis-ok,:root[data-theme=dark] .experience-grid .eg-legend.eg-neis-ok{background:#1f3b63!important;color:#cfe2ff!important}

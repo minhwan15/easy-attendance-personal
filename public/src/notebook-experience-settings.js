@@ -40,12 +40,18 @@ export function normalizeNeisApplied(input) {
   const at = typeof input.at === 'string' && input.at.length <= 40 ? input.at : '';
   const entries = Object.entries(input.dates).sort(([a], [b]) => a.localeCompare(b));
   if (entries.length > 1000) throw new Error('나이스 현황 학생 수가 너무 많습니다.');
-  const dates = {};
-  for (const [studentId, list] of entries) {
-    if (!validStudentId(studentId) || !Array.isArray(list) || list.length > 400 || !list.every(isDate)) throw new Error('나이스 현황 자료를 확인해 주세요.');
-    if (list.length) dates[studentId] = [...new Set(list)].sort();
-  }
-  return { at, dates };
+  const byStudent = source => {
+    const out = {};
+    for (const [studentId, list] of Object.entries(source || {}).sort(([a], [b]) => a.localeCompare(b))) {
+      if (!validStudentId(studentId) || !Array.isArray(list) || list.length > 400 || !list.every(isDate)) throw new Error('나이스 현황 자료를 확인해 주세요.');
+      if (list.length) out[studentId] = [...new Set(list)].sort();
+    }
+    return out;
+  };
+  if (Object.hasOwn(input, 'reportDates') && (!object(input.reportDates) || Object.keys(input.reportDates).length > 1000)) throw new Error('나이스 현황 자료를 확인해 주세요.');
+  const result = { at, dates: byStudent(entries.length ? input.dates : {}) };
+  if (Object.hasOwn(input, 'reportDates')) result.reportDates = byStudent(input.reportDates);
+  return result;
 }
 
 /** 같은 달 반복 경고 문구: 공백 정리, 중복 제거, 1~20자, 최대 20개. */
