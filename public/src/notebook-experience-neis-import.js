@@ -24,9 +24,9 @@ export function parseNeisExperienceList(rows, { from = '' } = {}) {
     const id = `${g}${String(c).padStart(2, '0')}${String(n).padStart(2, '0')}`, key = `${g}${String(c).padStart(2, '0')}`;
     const days = (a, b) => { const out = []; for (const d = new Date(`${a}T12:00:00Z`); d.toISOString().slice(0, 10) <= b; d.setUTCDate(d.getUTCDate() + 1)) { const date = d.toISOString().slice(0, 10); if (![0, 6].includes(d.getUTCDay()) && !PUBLIC_HOLIDAYS.has(date) && !(from && date < from)) out.push(date); } return out; };
     for (const date of days(start, end)) ((classes[key] ||= {})[date] ||= []).includes(id) || classes[key][date].push(id);
-    // 결과보고서까지 결재 완결된 날짜
-    if (rStatus >= 0 && !/접수취소/.test(clean(row[rStatus])) && /^완결$/.test(clean(row[rStatus + 1]))) {
-      const rm = String(row[rPeriod] || row[period]).match(/(\d{4})\.(\d{2})\.(\d{2}).*?~\s*(\d{4})\.(\d{2})\.(\d{2})/);
+    // 결과보고서가 나이스에 등록된 날짜(보고서 체험기간이 있고 접수취소가 아닌 경우)
+    if (rStatus >= 0 && rPeriod >= 0 && row[rPeriod] && !/접수취소/.test(clean(row[rStatus])) && !/상신취소/.test(clean(row[rStatus + 1]))) {
+      const rm = String(row[rPeriod]).match(/(\d{4})\.(\d{2})\.(\d{2}).*?~\s*(\d{4})\.(\d{2})\.(\d{2})/);
       if (rm) for (const date of days(`${rm[1]}-${rm[2]}-${rm[3]}`, `${rm[4]}-${rm[5]}-${rm[6]}`)) ((reports[key] ||= {})[date] ||= []).includes(id) || reports[key][date].push(id);
     }
     used++;

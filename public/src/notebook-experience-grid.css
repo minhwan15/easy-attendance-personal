@@ -68,3 +68,9 @@
 .experience-grid .eg-cell.eg-report.eg-neis-ok,.experience-grid .eg-legend.eg-report.eg-neis-ok{background:#4f86d6!important;color:#fff!important}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .experience-grid .eg-cell.eg-application.eg-neis-ok,:root:not([data-theme=light]) .experience-grid .eg-legend.eg-neis-ok{background:#1f3b63!important;color:#cfe2ff!important}}
 :root[data-theme=dark] .experience-grid .eg-cell.eg-application.eg-neis-ok,:root[data-theme=dark] .experience-grid .eg-legend.eg-neis-ok{background:#1f3b63!important;color:#cfe2ff!important}
+
+/* 나이스에 보고서까지 등록된 칸: '완' 표시(실제 값은 보) */
+.experience-grid .eg-cell.eg-report-done{position:relative}
+.experience-grid .eg-cell.eg-report-done input{color:transparent!important}
+.experience-grid .eg-cell.eg-report-done::after{content:'완';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;pointer-events:none}
+.experience-grid .eg-cell.eg-report-done:focus-within input{color:inherit!important}.experience-grid .eg-cell.eg-report-done:focus-within::after{content:none}
