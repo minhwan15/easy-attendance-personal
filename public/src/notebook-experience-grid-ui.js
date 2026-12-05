@@ -89,7 +89,7 @@ export function createExperienceGrid({root, records = [], students = [], setting
       row.querySelector('[data-grid-total]').title=usage.uncertainRecords.length?'날짜를 확정하지 않은 기존 기록이 있습니다. 상세에서 날짜를 선택해 주세요.':`${currentYear}학년도 신청·보고서 날짜 중복 없이 계산`;
     }
     const count=selected.size;
-    q('[data-grid-selection]').textContent=activeMark!==null?`${activeMark==='신'?'신청서':activeMark==='보'?'보고서':'지우기'} 선택됨 · 날짜를 누르거나 드래그하세요`:count?`${count}칸 선택`:'먼저 신청서·보고서를 선택하세요';
+    q('[data-grid-selection]').textContent=activeMark!==null?`${({'신':'신청서','보':'보고서','':'지우기','나신':'나이스 신','나완':'나이스 완'})[activeMark]} 선택됨 · 칸을 클릭하거나 드래그하세요`:count?`${count}칸 선택`:'버튼을 누른 뒤 칸을 클릭하거나 드래그하세요';
     for(const button of qa('[data-grid-mark]')) { button.disabled=busy; button.setAttribute('aria-pressed',String(button.dataset.gridMark===activeMark)); }
     const pending=drafts.size+approvalDrafts.size;
     q('[data-grid-save-state]').textContent=busy?'저장 중…':hasPendingChanges()?`${pending?`${pending}칸 · `:''}저장 전`:'저장됨';
@@ -171,6 +171,54 @@ export function createExperienceGrid({root, records = [], students = [], setting
     }else if(event.ctrlKey||event.metaKey){if(selected.has(key))selected.delete(key);else selected.add(key);anchor=point;}
     else {selected=new Set([key]);anchor=point;}
     refreshSummary();
+  }
+  const gridNext=d=>{const x=new Date(`${d}T12:00:00Z`);x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10);};
+  function applyActive(keys){
+    if(activeMark==='나신'||activeMark==='나완')return applyNeisMarks(keys,activeMark==='나완'?'reportDates':'dates');
+    return applyValues(keys.map(key=>({...splitKey(key),mark:activeMark})));
+  }
+  /** 나이스 신/완을 교사가 직접 표시·해제(설정에 저장, 변경 저장 필요) */
+  function applyNeisMarks(keys,field){
+    const cells=keys.map(splitKey).filter(({date})=>!draftSettings.blockedDates.includes(date));if(!cells.length)return;
+    const applied=draftSettings.neisApplied=draftSettings.neisApplied||{at:'',dates:{},reportDates:{}};applied.dates||={};applied[field]||={};
+    const has=({studentId,date})=>Boolean(applied[field][studentId]?.includes(date));
+    const remove=cells.every(has);
+    if(!remove){
+      // 표시할 칸에 기록이 없거나(신·완), 완인데 아직 '신'이면 기록도 맞춰 둡니다.
+      const need=cells.map(c=>({...c,mark:currentMark(c.studentId,c.date)})).filter(c=>field==='reportDates'?c.mark!=='보':!c.mark).map(c=>({studentId:c.studentId,date:c.date,mark:field==='reportDates'?'보':'신'}));
+      if(need.length)applyValues(need);
+    }
+    for(const c of cells){
+      const list=new Set(applied[field][c.studentId]||[]);
+      if(remove)list.delete(c.date);else if(currentMark(c.studentId,c.date))list.add(c.date);
+      if(list.size)applied[field][c.studentId]=[...list].sort();else delete applied[field][c.studentId];
+    }
+    selected.clear();patchCells();refreshSummary();
+  }
+  /** 공지용 명단: 보고서 미제출 · 나이스 보고서 미등록 · 나이스 신청 미상신 */
+  function noticeText(){
+    const t=today,applied=draftSettings.neisApplied||{},projected=projectedRecords(),md=d=>`${Number(d.slice(5,7))}/${Number(d.slice(8))}`;
+    const span=list=>{const out=[];let a=null,b=null,prev=null;for(const d of list.sort()){const p=prev&&gridNext(prev);if(a&&p===d){b=d;}else{if(a)out.push(a===b?md(a):`${md(a)}~${md(b)}`);a=b=d;}prev=d;}if(a)out.push(a===b?md(a):`${md(a)}~${md(b)}`);return out.join(', ');};
+    const groups={report:[],neisReport:[],neisApply:[]};
+    for(const s of roster){
+      const days={report:[],neisReport:[],neisApply:[]};
+      for(let d=`${year()}-03-01`;d<`${year()+1}-03-01`;d=gridNext(d)){
+        const dow=new Date(`${d}T12:00:00Z`).getUTCDay();if(dow===0||dow===6||draftSettings.blockedDates.includes(d))continue;
+        const mark=cellInfo(projected,s.studentId,d).mark;if(!mark)continue;
+        if(mark==='신'&&d<t)days.report.push(d);
+        if(mark==='보'&&!applied.reportDates?.[s.studentId]?.includes(d))days.neisReport.push(d);
+        if(mark==='신'&&!applied.dates?.[s.studentId]?.includes(d))days.neisApply.push(d);
+      }
+      for(const k of Object.keys(days))if(days[k].length)groups[k].push(`${Number(s.studentId.slice(3))}번 ${nameOf(s)}(${span(days[k])})`);
+    }
+    const title=`[체험학습 서류 안내 · ${md(t)} 기준]`;
+    const parts=[['① 결과보고서 미제출(체험 끝남) — 작성기로 보고서를 내 주세요',groups.report],['② 결과보고서는 냈지만 나이스 보고서 미등록 — 나이스에 보고서를 등록(상신)해 주세요',groups.neisReport],['③ 신청서는 냈지만 나이스 신청 미확인 — 나이스 신청을 상신해 주세요',groups.neisApply]];
+    return [title,...parts.map(([h,l])=>`\n${h} (${l.length}명)\n${l.length?l.join('\n'):'없음'}`)].join('\n');
+  }
+  async function copyNotice(){
+    const text=noticeText();
+    try{await navigator.clipboard.writeText(text);notify('공지용 명단을 복사했습니다. 단톡방·알림장에 붙여넣으세요.');}
+    catch{const box=document.createElement('textarea');box.value=text;box.style.cssText='position:fixed;left:8px;top:8px;width:min(560px,90vw);height:60vh;z-index:9999';document.body.append(box);box.select();try{document.execCommand('copy');notify('공지용 명단을 복사했습니다.');box.remove();}catch{notify('자동 복사가 안 되어 명단 창을 띄웠습니다. 직접 복사하세요(바깥을 누르면 닫힘).');box.onblur=()=>box.remove();box.focus();}}
   }
   function applyValues(entries) {
     const normalized=entries.map(({studentId,date,mark})=>({studentId,date,mark:normalizeGridMark(mark)}));
@@ -307,13 +355,14 @@ export function createExperienceGrid({root, records = [], students = [], setting
       setError();renderTable({keepScroll:true});
     }catch(error){setError(error.message);}
   }
-  root.innerHTML=`<section class="experience-grid" aria-label="체험학습 간편 입력"><header class="eg-heading"><div><h3>체험학습 한눈에 입력</h3><p>날짜 칸에 <span class="eg-legend eg-application">신</span> 신청서 · <span class="eg-legend eg-report">보</span> 보고서 · <span class="eg-legend eg-application eg-neis-ok">신</span> 나이스 신청 확인 · <span class="eg-legend eg-report eg-neis-ok">완</span> 나이스 보고서까지 등록 · <span class="eg-legend eg-unchecked-legend"></span> 확인 전(나이스로 안 보내짐)</p></div><span class="eg-year" data-grid-year></span></header><div class="eg-navigation"><div class="eg-month-picker"><button type="button" class="btn small" data-grid-prev aria-label="이전 달">‹</button><label><span class="hidden">시작 월</span><input type="month" data-grid-month value="${month}" aria-label="표 시작 월"></label><button type="button" class="btn small" data-grid-next aria-label="다음 달">›</button></div><input type="search" class="eg-search" data-grid-search placeholder="이름·학번 검색" aria-label="학생 이름·학번 검색"></div>${roster.length?`<div class="eg-toolbar"><div class="eg-mark-tools"><button type="button" class="btn small eg-mark-application" data-grid-mark="신">신청서</button><button type="button" class="btn small eg-mark-report" data-grid-mark="보">보고서</button><button type="button" class="btn small" data-grid-mark="">지우기</button><span class="eg-selection" data-grid-selection></span></div><div class="eg-action-tools"><button type="button" class="btn small" data-grid-detail>상세</button><button type="button" class="btn small" data-grid-print title="번호·이름·날짜·일수만(사유 없음), 학생 확인용">🖨 반 게시용 출력</button><button type="button" class="btn small" data-grid-xlsx title="표 전체를 엑셀 파일로 저장">⬇ 엑셀 저장</button><button type="button" class="btn small" data-grid-neis-list title="나이스 교외체험학습 현황(신청 목록) 엑셀을 올리면 상신·완결된 날짜 칸이 파란색으로 바뀝니다">📥 나이스 현황 올리기</button><input type="file" accept=".xlsx,.xls" data-grid-neis-file hidden><button type="button" class="btn small primary" data-grid-save>변경 저장</button></div></div><div class="eg-scroll" data-grid-scroll tabindex="0" aria-label="좌우로 넘기는 체험학습 날짜 표"></div><section class="eg-week-transfer pc-tools"><div class="eg-week-head"><strong>나이스로 보내기</strong><small>보낼 주를 고르세요 · 빨간 점선 칸은 확인 전이라 보내지지 않습니다</small><label class="eg-week-other">다른 주 <input type="date" data-grid-week-date value="${weekDate}"></label></div><div class="eg-week-cards" data-grid-weeks></div><div class="eg-week-detail" data-grid-week-detail></div><button type="button" class="btn primary eg-week-send" data-grid-neis data-neis-send>나이스로 보내기</button></section><footer class="eg-footer"><p>기존 사용일: 이 표에 입력하지 않은 사용일수 · 날짜 위 <strong>X</strong>: 시험·행사일 제외 · 초록 점: 승인 완료</p><span data-grid-save-state role="status"></span></footer><p class="eg-hint">신청서·보고서·지우기 선택 후 날짜를 누르거나 드래그하세요 · 선택한 버튼을 다시 누르면 선택 해제 · 여러 학생·날짜는 드래그 또는 Shift+클릭 · 나이스 입력은 선택한 주의 미입력분만 전송 · 엑셀 붙여넣기 가능 · 0 / O / ㅇ 입력도 ‘보’로 표시</p>${roster.some(student=>Object.values(student.experienceBaseline||{}).some(Number))?'<p class="eg-legacy-note">이전의 ‘횟수’ 기록은 남겨 두었습니다. 기존 사용일수는 일수로 입력해 주세요.</p>':''}`:`<div class="eg-empty"><strong>명렬표를 등록하면 날짜 표가 열립니다.</strong><p>학생별로 신청서와 보고서를 한 번에 관리하세요.</p><button type="button" class="btn primary" data-grid-roster>명렬표 등록</button></div>`}<p class="eg-error" data-grid-error role="alert"></p><div class="eg-recovery" data-grid-recovery hidden>${typeof loadLatest==='function'?'<button type="button" class="btn small" data-grid-reload>최신 내용 불러오기</button>':''}<button type="button" class="btn small" data-grid-discard>내 입력 취소</button></div></section>`;
+  root.innerHTML=`<section class="experience-grid" aria-label="체험학습 간편 입력"><header class="eg-heading"><div><h3>체험학습 한눈에 입력</h3><p>날짜 칸에 <span class="eg-legend eg-application">신</span> 신청서 · <span class="eg-legend eg-report">보</span> 보고서 · <span class="eg-legend eg-application eg-neis-ok">신</span> 나이스 신청 확인 · <span class="eg-legend eg-report eg-neis-ok">완</span> 나이스 보고서까지 등록 · <span class="eg-legend eg-unchecked-legend"></span> 확인 전(나이스로 안 보내짐)</p></div><span class="eg-year" data-grid-year></span></header><div class="eg-navigation"><div class="eg-month-picker"><button type="button" class="btn small" data-grid-prev aria-label="이전 달">‹</button><label><span class="hidden">시작 월</span><input type="month" data-grid-month value="${month}" aria-label="표 시작 월"></label><button type="button" class="btn small" data-grid-next aria-label="다음 달">›</button></div><input type="search" class="eg-search" data-grid-search placeholder="이름·학번 검색" aria-label="학생 이름·학번 검색"></div>${roster.length?`<div class="eg-toolbar"><div class="eg-mark-tools"><button type="button" class="btn small eg-mark-application" data-grid-mark="신">신청서</button><button type="button" class="btn small eg-mark-report" data-grid-mark="보">보고서</button><button type="button" class="btn small" data-grid-mark="">지우기</button><button type="button" class="btn small eg-mark-neis" data-grid-mark="나신" title="나이스 신청 상신 확인 표시(다시 누르면 해제)">나이스 신</button><button type="button" class="btn small eg-mark-neis-done" data-grid-mark="나완" title="나이스 보고서 등록 표시(다시 누르면 해제)">나이스 완</button><span class="eg-selection" data-grid-selection></span></div><p class="eg-howto">① 위 버튼을 누른 뒤 ② 날짜 칸을 <b>클릭</b>하거나 <b>드래그</b>하세요 · 같은 칸에 다시 하면 해제 · 끝나면 <b>변경 저장</b><br>📥 <b>나이스 현황 올리기</b>: 나이스 교외체험학습 현황 엑셀을 올리면 상신된 신청은 연파랑 <span class="eg-legend eg-application eg-neis-ok">신</span>, 보고서가 등록된 날은 <span class="eg-legend eg-report eg-neis-ok">완</span>으로 자동 표시 · 📋 <b>공지용 명단 복사</b>로 미제출 학생을 한 번에 복사</p><div class="eg-action-tools"><button type="button" class="btn small" data-grid-detail>상세</button><button type="button" class="btn small" data-grid-print title="번호·이름·날짜·일수만(사유 없음), 학생 확인용">🖨 반 게시용 출력</button><button type="button" class="btn small" data-grid-notice title="보고서 미제출·나이스 미등록 학생 명단을 복사해 공지에 붙여넣기">📋 공지용 명단 복사</button><button type="button" class="btn small" data-grid-xlsx title="표 전체를 엑셀 파일로 저장">⬇ 엑셀 저장</button><button type="button" class="btn small" data-grid-neis-list title="나이스 교외체험학습 현황(신청 목록) 엑셀을 올리면 상신·완결된 날짜 칸이 파란색으로 바뀝니다">📥 나이스 현황 올리기</button><input type="file" accept=".xlsx,.xls" data-grid-neis-file hidden><button type="button" class="btn small primary" data-grid-save>변경 저장</button></div></div><div class="eg-scroll" data-grid-scroll tabindex="0" aria-label="좌우로 넘기는 체험학습 날짜 표"></div><section class="eg-week-transfer pc-tools"><div class="eg-week-head"><strong>나이스로 보내기</strong><small>보낼 주를 고르세요 · 빨간 점선 칸은 확인 전이라 보내지지 않습니다</small><label class="eg-week-other">다른 주 <input type="date" data-grid-week-date value="${weekDate}"></label></div><div class="eg-week-cards" data-grid-weeks></div><div class="eg-week-detail" data-grid-week-detail></div><button type="button" class="btn primary eg-week-send" data-grid-neis data-neis-send>나이스로 보내기</button></section><footer class="eg-footer"><p>기존 사용일: 이 표에 입력하지 않은 사용일수 · 날짜 위 <strong>X</strong>: 시험·행사일 제외 · 초록 점: 승인 완료</p><span data-grid-save-state role="status"></span></footer><p class="eg-hint">신청서·보고서·지우기 선택 후 날짜를 누르거나 드래그하세요 · 선택한 버튼을 다시 누르면 선택 해제 · 여러 학생·날짜는 드래그 또는 Shift+클릭 · 나이스 입력은 선택한 주의 미입력분만 전송 · 엑셀 붙여넣기 가능 · 0 / O / ㅇ 입력도 ‘보’로 표시</p>${roster.some(student=>Object.values(student.experienceBaseline||{}).some(Number))?'<p class="eg-legacy-note">이전의 ‘횟수’ 기록은 남겨 두었습니다. 기존 사용일수는 일수로 입력해 주세요.</p>':''}`:`<div class="eg-empty"><strong>명렬표를 등록하면 날짜 표가 열립니다.</strong><p>학생별로 신청서와 보고서를 한 번에 관리하세요.</p><button type="button" class="btn primary" data-grid-roster>명렬표 등록</button></div>`}<p class="eg-error" data-grid-error role="alert"></p><div class="eg-recovery" data-grid-recovery hidden>${typeof loadLatest==='function'?'<button type="button" class="btn small" data-grid-reload>최신 내용 불러오기</button>':''}<button type="button" class="btn small" data-grid-discard>내 입력 취소</button></div></section>`;
   bindStudentMatcher({inputs:[q('[data-grid-search]')],students:roster,autoSelectId:false,onSelect:student=>{q('[data-grid-search]').value=student.studentId;search=student.studentId;selected.clear();anchor=null;renderTable();}});
   function changeMonth(next){if(busy)return;try{gridDates(next,2);month=next;selected.clear();anchor=null;renderTable();setError();}catch(error){q('[data-grid-month]').value=month;setError(error.message);}}
   // 번호·이름을 누르면 그 학생 줄 전체를 빨간 테두리로 표시(다시 누르면 해제)
   let focusStudent='';
   function markFocusRow(){root.querySelectorAll('tr.eg-row-focus').forEach(tr=>tr.classList.remove('eg-row-focus'));if(focusStudent)root.querySelector(`tr[data-grid-student="${focusStudent}"]`)?.classList.add('eg-row-focus');}
   root.addEventListener('click',event=>{
+    if(event.target.closest('[data-grid-notice]')){copyNotice();return;}
     if(event.target.closest('[data-grid-neis-list]')){q('[data-grid-neis-file]').click();return;}
     if(event.target.closest('[data-grid-xlsx]')){
       const currentYear=year();
@@ -330,7 +379,7 @@ export function createExperienceGrid({root, records = [], students = [], setting
     if(head){const id=head.closest('tr')?.dataset.gridStudent||'';focusStudent=focusStudent===id?'':id;markFocusRow();return;}
     if(busy)return;
     const cell=event.target.closest('[data-grid-cell]');
-    if(cell&&activeMark!==null&&!cell.disabled&&!dragged){try{applyValues([...selected].map(key=>({...splitKey(key),mark:activeMark})));}catch(error){setError(error.message);}return;}
+    if(cell&&activeMark!==null&&!cell.disabled&&!dragged){try{applyActive([...selected]);}catch(error){setError(error.message);}return;}
     const button=event.target.closest('button');if(!button)return;
     if(button.hasAttribute('data-grid-week-pick')){weekAuto=false;weekDate=button.dataset.gridWeekPick;renderWeekPanel();}
     else if(button.hasAttribute('data-grid-open-record')){const record=savedRecords.find(r=>r.id===button.dataset.gridOpenRecord);if(record)onDetails(copy(record));}
@@ -377,7 +426,7 @@ export function createExperienceGrid({root, records = [], students = [], setting
     dragged=true;anchor=from;selectCell(input.dataset.gridCell,{shiftKey:true});
   },{signal});
   document.addEventListener('pointerup',event=>{
-    if(dragStart&&dragged&&activeMark!==null&&!busy){try{applyValues([...selected].map(key=>({...splitKey(key),mark:activeMark})));}catch(error){setError(error.message);}}
+    if(dragStart&&dragged&&activeMark!==null&&!busy){try{applyActive([...selected]);}catch(error){setError(error.message);}}
     const input=event.target.closest?.('[data-grid-cell]');if(input&&root.contains(input)&&!dragged&&activeMark===null)input.select();dragStart=null;
   },{signal});
   root.addEventListener('focusin',event=>{const input=event.target;if(input.hasAttribute('data-grid-cell')){if(!selected.has(input.dataset.gridCell)&&!dragged)selectCell(input.dataset.gridCell);input.select();}},{signal});
