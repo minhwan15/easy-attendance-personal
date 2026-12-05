@@ -154,12 +154,12 @@ export function createExperienceGrid({root, records = [], students = [], setting
     const groups=[];
     for(const date of dates){const group=groups.at(-1);if(group?.month===date.slice(0,7))group.count++;else groups.push({month:date.slice(0,7),count:1});}
     const currentYear=year();
-    return `<table class="eg-table" aria-label="학생별 체험학습 날짜 입력표"><thead><tr><th class="eg-fixed eg-number" rowspan="3" scope="col">번호</th><th class="eg-fixed eg-name" rowspan="3" scope="col">이름</th><th class="eg-fixed eg-baseline" rowspan="3" scope="col">기존<br>사용일</th><th class="eg-fixed eg-total" rowspan="3" scope="col">누적</th><th class="eg-fixed eg-remaining" rowspan="3" scope="col">남은<br>일수</th>${groups.map(group=>`<th colspan="${group.count}" scope="colgroup" class="eg-month">${group.month.slice(0,4)}년 ${Number(group.month.slice(5))}월</th>`).join('')}</tr><tr>${dates.map(date=>`<th scope="col" class="eg-date ${draftSettings.blockedDates.includes(date)?'eg-blocked':''} ${date===today?'eg-today':''}"><span>${Number(date.slice(8))}</span><small>${weekday(date)}</small></th>`).join('')}</tr><tr>${dates.map(date=>`<th class="eg-exclusion ${draftSettings.blockedDates.includes(date)?'eg-blocked':''}"><button type="button" data-grid-block="${date}" aria-label="${esc(date)} ${draftSettings.blockedDates.includes(date)?'제외 해제':'시험·행사일 제외'}" aria-pressed="${draftSettings.blockedDates.includes(date)}" title="시험·행사일 제외 · X">${draftSettings.blockedDates.includes(date)?'X':'·'}</button></th>`).join('')}</tr></thead><tbody>${visibleStudents.map(student=>`<tr data-grid-student="${student.studentId}"><th scope="row" class="eg-fixed eg-number" title="${student.studentId}">${Number(student.number||student.studentId.slice(3))}</th><th scope="row" class="eg-fixed eg-name" title="${student.studentId}">${esc(nameOf(student))}<small>${student.studentId}</small></th><td class="eg-fixed eg-baseline"><input type="text" inputmode="numeric" data-grid-baseline="${student.studentId}" aria-label="${esc(nameOf(student))} ${currentYear}학년도 기존 사용 일수" value="${esc(baselineInvalid.get(`${currentYear}|${student.studentId}`)??draftSettings.baselineDays[String(currentYear)]?.[student.studentId]??0)}" autocomplete="off"></td><td class="eg-fixed eg-total" data-grid-total>0</td><td class="eg-fixed eg-remaining" data-grid-remaining>20</td>${dates.map(date=>{const info=infoFor(student.studentId,date),blocked=draftSettings.blockedDates.includes(date);return `<td class="eg-cell ${blocked?'eg-blocked':''} ${date===today?'eg-today':''}"><input type="text" data-grid-cell="${keyOf(student.studentId,date)}" aria-label="${esc(cellLabel(student,date))}" title="${esc(cellLabel(student,date))}" value="${esc(currentMark(student.studentId,date))}" ${blocked?'disabled':''} ${info.conflict||info.uncertain?'readonly':''} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2"></td>`;}).join('')}</tr>`).join('')}</tbody><tfoot><tr class="eg-count-row"><th scope="row" class="eg-fixed eg-number"></th><th scope="row" class="eg-fixed eg-name">체험학습 인원</th><td class="eg-fixed eg-baseline"></td><td class="eg-fixed eg-total"></td><td class="eg-fixed eg-remaining"></td>${dates.map(date=>`<td class="eg-count" data-grid-count="${date}"></td>`).join('')}</tr></tfoot></table>${!visibleStudents.length?'<div class="eg-no-match">검색한 학생이 없습니다.</div>':''}`;
+    return `<table class="eg-table" aria-label="학생별 체험학습 날짜 입력표"><thead><tr><th class="eg-fixed eg-number" rowspan="3" scope="col">번호</th><th class="eg-fixed eg-name" rowspan="3" scope="col">이름</th><th class="eg-fixed eg-baseline" rowspan="3" scope="col">기존<br>사용일</th><th class="eg-fixed eg-total" rowspan="3" scope="col">누적</th><th class="eg-fixed eg-remaining" rowspan="3" scope="col">남은<br>일수</th>${groups.map(group=>`<th colspan="${group.count}" scope="colgroup" class="eg-month">${group.month.slice(0,4)}년 ${Number(group.month.slice(5))}월</th>`).join('')}</tr><tr>${dates.map(date=>`<th scope="col" class="eg-date ${draftSettings.blockedDates.includes(date)?'eg-blocked':''} ${date===today?'eg-today':''}" data-notice-date="${date}"><span>${Number(date.slice(8))}</span><small>${weekday(date)}</small></th>`).join('')}</tr><tr>${dates.map(date=>`<th class="eg-exclusion ${draftSettings.blockedDates.includes(date)?'eg-blocked':''}"><button type="button" data-grid-block="${date}" aria-label="${esc(date)} ${draftSettings.blockedDates.includes(date)?'제외 해제':'시험·행사일 제외'}" aria-pressed="${draftSettings.blockedDates.includes(date)}" title="시험·행사일 제외 · X">${draftSettings.blockedDates.includes(date)?'X':'·'}</button></th>`).join('')}</tr></thead><tbody>${visibleStudents.map(student=>`<tr data-grid-student="${student.studentId}"><th scope="row" class="eg-fixed eg-number" title="${student.studentId}">${Number(student.number||student.studentId.slice(3))}</th><th scope="row" class="eg-fixed eg-name" title="${student.studentId}">${esc(nameOf(student))}<small>${student.studentId}</small></th><td class="eg-fixed eg-baseline"><input type="text" inputmode="numeric" data-grid-baseline="${student.studentId}" aria-label="${esc(nameOf(student))} ${currentYear}학년도 기존 사용 일수" value="${esc(baselineInvalid.get(`${currentYear}|${student.studentId}`)??draftSettings.baselineDays[String(currentYear)]?.[student.studentId]??0)}" autocomplete="off"></td><td class="eg-fixed eg-total" data-grid-total>0</td><td class="eg-fixed eg-remaining" data-grid-remaining>20</td>${dates.map(date=>{const info=infoFor(student.studentId,date),blocked=draftSettings.blockedDates.includes(date);return `<td class="eg-cell ${blocked?'eg-blocked':''} ${date===today?'eg-today':''}"><input type="text" data-grid-cell="${keyOf(student.studentId,date)}" aria-label="${esc(cellLabel(student,date))}" title="${esc(cellLabel(student,date))}" value="${esc(currentMark(student.studentId,date))}" ${blocked?'disabled':''} ${info.conflict||info.uncertain?'readonly':''} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2"></td>`;}).join('')}</tr>`).join('')}</tbody><tfoot><tr class="eg-count-row"><th scope="row" class="eg-fixed eg-number"></th><th scope="row" class="eg-fixed eg-name">체험학습 인원</th><td class="eg-fixed eg-baseline"></td><td class="eg-fixed eg-total"></td><td class="eg-fixed eg-remaining"></td>${dates.map(date=>`<td class="eg-count" data-grid-count="${date}"></td>`).join('')}</tr></tfoot></table>${!visibleStudents.length?'<div class="eg-no-match">검색한 학생이 없습니다.</div>':''}`;
   }
   function renderTable({keepScroll=false}={}) {
     const scroll=q('[data-grid-scroll]'), left=keepScroll?scroll.scrollLeft:0,top=keepScroll?scroll.scrollTop:0;
     dates=gridDates(month,2); visibleStudents=roster.filter(student=>`${student.studentId} ${nameOf(student)}`.includes(search.trim()));
-    scroll.innerHTML=tableHtml(); scroll.scrollLeft=left;scroll.scrollTop=top;markFocusRow();refreshCounts();
+    scroll.innerHTML=tableHtml(); scroll.scrollLeft=left;scroll.scrollTop=top;markFocusRow();refreshCounts();markNoticeDates();
     q('[data-grid-year]').textContent=`${year()}학년도 · 20일 기준`;
     q('[data-grid-month]').value=month;
     refreshSummary();
@@ -196,13 +196,14 @@ export function createExperienceGrid({root, records = [], students = [], setting
     selected.clear();patchCells();refreshSummary();
   }
   /** 공지용 명단: 보고서 미제출 · 나이스 보고서 미등록 · 나이스 신청 미상신 */
-  function noticeText(from=`${year()}-03-01`,to=`${year()+1}-02-28`){
+  function noticeText(picked){
+    const list=[...picked].sort(),from=list[0],to=list.at(-1);
     const t=today,applied=draftSettings.neisApplied||{},projected=projectedRecords(),md=d=>`${Number(d.slice(5,7))}/${Number(d.slice(8))}`;
     const span=list=>{const out=[];let a=null,b=null,prev=null;for(const d of list.sort()){const p=prev&&gridNext(prev);if(a&&p===d){b=d;}else{if(a)out.push(a===b?md(a):`${md(a)}~${md(b)}`);a=b=d;}prev=d;}if(a)out.push(a===b?md(a):`${md(a)}~${md(b)}`);return out.join(', ');};
     const groups={report:[],neisReport:[],neisApply:[]};
     for(const s of roster){
       const days={report:[],neisReport:[],neisApply:[]};
-      for(let d=from;d<=to;d=gridNext(d)){
+      for(const d of list){
         const dow=new Date(`${d}T12:00:00Z`).getUTCDay();if(dow===0||dow===6||draftSettings.blockedDates.includes(d))continue;
         const mark=cellInfo(projected,s.studentId,d).mark;if(!mark)continue;
         if(mark==='신'&&d<t)days.report.push(d);
@@ -211,27 +212,35 @@ export function createExperienceGrid({root, records = [], students = [], setting
       }
       for(const k of Object.keys(days))if(days[k].length)groups[k].push(`${Number(s.studentId.slice(3))}번 ${nameOf(s)}(${span(days[k])})`);
     }
-    const title=`[체험학습 서류 안내 · ${from===to?md(from):`${md(from)}~${md(to)}`} 체험 · ${md(t)} 기준]`;
+    const title=`[체험학습 서류 안내 · ${list.length===1?md(from):`${md(from)}~${md(to)}`} 중 ${list.length}일 · ${md(t)} 기준]`;
     const parts=[['① 결과보고서 미제출(체험 끝남) — 작성기로 보고서를 내 주세요',groups.report],['② 결과보고서는 냈지만 나이스 보고서 미등록 — 나이스에 보고서를 등록(상신)해 주세요',groups.neisReport],['③ 신청서는 냈지만 나이스 신청 미확인 — 나이스 신청을 상신해 주세요',groups.neisApply]];
     return [title,...parts.map(([h,l])=>`\n${h} (${l.length}명)\n${l.length?l.join('\n'):'없음'}`)].join('\n');
   }
+  let noticeDates=new Set();
+  function markNoticeDates(){
+    const panel=q('[data-grid-notice-panel]'),on=panel&&!panel.hidden;
+    qa('[data-notice-date]').forEach(th=>th.classList.toggle('eg-notice-pick',on&&noticeDates.has(th.dataset.noticeDate)));
+    root.querySelector('.experience-grid')?.classList.toggle('eg-noticing',Boolean(on));
+    const info=q('[data-notice-picked]');if(info){const l=[...noticeDates].sort(),md=d=>`${Number(d.slice(5,7))}/${Number(d.slice(8))}`;info.textContent=l.length?`${l.length}일 선택 · ${l.slice(0,12).map(md).join(', ')}${l.length>12?' …':''}`:'아래 표의 날짜(맨 위 숫자)를 눌러 고르세요';}
+  }
   function openNoticePanel(){
     const panel=q('[data-grid-notice-panel]');if(!panel)return;
-    if(!panel.hidden){panel.hidden=true;return;}
+    if(!panel.hidden){panel.hidden=true;markNoticeDates();return;}
     const shift=(d,n)=>{const x=new Date(`${d}T12:00:00Z`);x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
     const mon=d=>shift(d,-((new Date(`${d}T12:00:00Z`).getUTCDay()+6)%7));
-    const presets=[['이번 주',mon(today),shift(mon(today),4)],['지난주',shift(mon(today),-7),shift(mon(today),-3)],['이번 달',today.slice(0,8)+'01',today],['지난달',shift(today.slice(0,8)+'01',-1).slice(0,8)+'01',shift(today.slice(0,8)+'01',-1)],['올해 전체',`${year()}-03-01`,today]];
-    panel.innerHTML=`<b>공지할 체험 기간</b><div class="eg-notice-presets">${presets.map(([l,a,b])=>`<button type="button" class="btn small" data-notice-preset="${a}|${b}">${l}</button>`).join('')}</div><label>시작 <input type="date" data-notice-from value="${shift(mon(today),-7)}"></label><label>끝 <input type="date" data-notice-to value="${today}"></label><button type="button" class="btn small primary" data-notice-copy>📋 이 기간 명단 복사</button><button type="button" class="btn small" data-notice-close>닫기</button><p>하루만 고르려면 시작·끝을 같은 날로 · 체험이 이 기간에 걸친 학생만 나옵니다</p>`;
-    panel.hidden=false;
+    const presets=[['이번 주',mon(today),shift(mon(today),4)],['지난주',shift(mon(today),-7),shift(mon(today),-3)],['이번 달',today.slice(0,8)+'01',today],['올해 전체',`${year()}-03-01`,today]];
+    panel.innerHTML=`<b>공지할 날짜</b><span class="eg-notice-picked" data-notice-picked></span><span class="eg-notice-presets">${presets.map(([l,a,b])=>`<button type="button" class="btn small" data-notice-preset="${a}|${b}">${l}</button>`).join('')}<button type="button" class="btn small" data-notice-clear>선택 지우기</button></span><button type="button" class="btn small primary" data-notice-copy>📋 고른 날짜 명단 복사</button><button type="button" class="btn small" data-notice-close>닫기</button><p>표 맨 위 <b>날짜 숫자</b>를 누르면 골라지고 다시 누르면 빠집니다(띄엄띄엄 가능) · 빠른 선택 버튼은 그 기간 평일을 더합니다</p>`;
+    panel.hidden=false;markNoticeDates();
     panel.onclick=event=>{
       const b=event.target.closest('button');if(!b)return;
-      if(b.dataset.noticePreset){const [a,c]=b.dataset.noticePreset.split('|');panel.querySelector('[data-notice-from]').value=a;panel.querySelector('[data-notice-to]').value=c;}
-      else if(b.hasAttribute('data-notice-close'))panel.hidden=true;
-      else if(b.hasAttribute('data-notice-copy')){let a=panel.querySelector('[data-notice-from]').value,c=panel.querySelector('[data-notice-to]').value;if(!a||!c){setError('기간을 골라 주세요.');return;}if(a>c)[a,c]=[c,a];copyNotice(a,c);}
+      if(b.dataset.noticePreset){const [a,c]=b.dataset.noticePreset.split('|');for(let d=a;d<=c;d=shift(d,1)){const w=new Date(`${d}T12:00:00Z`).getUTCDay();if(w&&w<6&&!draftSettings.blockedDates.includes(d))noticeDates.add(d);}markNoticeDates();}
+      else if(b.hasAttribute('data-notice-clear')){noticeDates.clear();markNoticeDates();}
+      else if(b.hasAttribute('data-notice-close')){panel.hidden=true;markNoticeDates();}
+      else if(b.hasAttribute('data-notice-copy')){if(!noticeDates.size){setError('공지할 날짜를 표에서 골라 주세요.');return;}setError();copyNotice();}
     };
   }
-  async function copyNotice(from,to){
-    const text=noticeText(from,to);
+  async function copyNotice(){
+    const text=noticeText(noticeDates);
     try{await navigator.clipboard.writeText(text);notify('공지용 명단을 복사했습니다. 단톡방·알림장에 붙여넣으세요.');}
     catch{const box=document.createElement('textarea');box.value=text;box.style.cssText='position:fixed;left:8px;top:8px;width:min(560px,90vw);height:60vh;z-index:9999';document.body.append(box);box.select();try{document.execCommand('copy');notify('공지용 명단을 복사했습니다.');box.remove();}catch{notify('자동 복사가 안 되어 명단 창을 띄웠습니다. 직접 복사하세요(바깥을 누르면 닫힘).');box.onblur=()=>box.remove();box.focus();}}
   }
@@ -378,6 +387,7 @@ export function createExperienceGrid({root, records = [], students = [], setting
   function markFocusRow(){root.querySelectorAll('tr.eg-row-focus').forEach(tr=>tr.classList.remove('eg-row-focus'));if(focusStudent)root.querySelector(`tr[data-grid-student="${focusStudent}"]`)?.classList.add('eg-row-focus');}
   root.addEventListener('click',event=>{
     if(event.target.closest('[data-grid-notice]')){openNoticePanel();return;}
+    {const th=event.target.closest('[data-notice-date]');const panel=q('[data-grid-notice-panel]');if(th&&panel&&!panel.hidden){const d=th.dataset.noticeDate;if(noticeDates.has(d))noticeDates.delete(d);else noticeDates.add(d);markNoticeDates();return;}}
     if(event.target.closest('[data-grid-neis-list]')){q('[data-grid-neis-file]').click();return;}
     if(event.target.closest('[data-grid-xlsx]')){
       const currentYear=year();
