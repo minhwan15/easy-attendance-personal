@@ -89,3 +89,6 @@
 .experience-grid.eg-noticing th[data-notice-date]{cursor:pointer}.experience-grid.eg-noticing th[data-notice-date]:hover{outline:2px dashed #2f6b4f;outline-offset:-2px}
 .experience-grid th.eg-notice-pick{background:#2f6b4f!important;color:#fff!important}.experience-grid th.eg-notice-pick small{color:#e6f2ea!important}
 .experience-grid .eg-notice-picked{font-size:12px;font-weight:700;color:#2f6b4f}
+.experience-grid .eg-notice-panel{margin:0 20px 10px}
+.experience-grid .eg-notice-preview{flex-basis:100%;width:100%;min-height:150px;margin-top:4px;padding:8px 10px;border:1px solid #cfd9d2;border-radius:8px;font:12.5px/1.55 inherit;resize:vertical;background:#fbfcfb;color:inherit}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .experience-grid .eg-notice-preview{background:#151a17;border-color:#36433b}}:root[data-theme=dark] .experience-grid .eg-notice-preview{background:#151a17;border-color:#36433b}
