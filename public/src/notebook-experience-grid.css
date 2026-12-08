@@ -90,7 +90,7 @@
 .experience-grid th.eg-notice-pick{background:#2f6b4f!important;color:#fff!important}.experience-grid th.eg-notice-pick small{color:#e6f2ea!important}
 .experience-grid .eg-notice-picked{font-size:12px;font-weight:700;color:#2f6b4f}
 .experience-grid .eg-notice-panel{margin:0 20px 10px}
-.experience-grid .eg-notice-preview{flex-basis:100%;width:100%;min-height:150px;margin-top:4px;padding:8px 10px;border:1px solid #cfd9d2;border-radius:8px;font:12.5px/1.55 inherit;resize:vertical;background:#fbfcfb;color:inherit}
+.experience-grid .eg-notice-preview{flex-basis:100%;width:100%;min-height:150px;margin-top:4px;padding:8px 10px;border:1px solid #cfd9d2;border-radius:8px;font-size:12.5px;line-height:1.55;font-family:inherit;resize:vertical;background:#fbfcfb;color:#1f2a24}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .experience-grid .eg-notice-preview{background:#151a17;border-color:#36433b}}:root[data-theme=dark] .experience-grid .eg-notice-preview{background:#151a17;border-color:#36433b}
 .experience-grid .eg-month-bar{display:flex;align-items:center;justify-content:center;gap:8px;position:relative}
 .experience-grid .eg-month-nav{position:sticky;z-index:2;border:1px solid #b9cdbf;background:#fff;color:#2f6b4f;border-radius:999px;padding:1px 10px;font-size:11px;font-weight:700;cursor:pointer;line-height:1.5}
@@ -99,3 +99,7 @@
 .experience-grid .eg-month-bar>span{flex:1;text-align:center}
 .experience-grid .eg-month-nav:hover{background:#2f6b4f;color:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .experience-grid .eg-month-nav{background:#1d2420;border-color:#3d5045;color:#9fd3b4}}:root[data-theme=dark] .experience-grid .eg-month-nav{background:#1d2420;border-color:#3d5045;color:#9fd3b4}
+
+.experience-grid .eg-notice-panel{color:#1f2a24}.experience-grid .eg-notice-panel .eg-notice-picked{color:#2f6b4f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .experience-grid .eg-notice-panel{color:#e8efea}:root:not([data-theme=light]) .experience-grid .eg-notice-panel p{color:#a9b8ae}:root:not([data-theme=light]) .experience-grid .eg-notice-panel .eg-notice-picked{color:#8fd0ab}:root:not([data-theme=light]) .experience-grid .eg-notice-preview{color:#eef4f0}}
+:root[data-theme=dark] .experience-grid .eg-notice-panel{color:#e8efea}:root[data-theme=dark] .experience-grid .eg-notice-panel p{color:#a9b8ae}:root[data-theme=dark] .experience-grid .eg-notice-panel .eg-notice-picked{color:#8fd0ab}:root[data-theme=dark] .experience-grid .eg-notice-preview{color:#eef4f0}
