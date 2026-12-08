@@ -9,7 +9,7 @@ import { bindStudentMatcher } from './student-matcher.js';
 import { queueDateRecords, queueDates, recordsForDateDisplay, displayQueueDates } from './notebook-queue-date.js';
 import { normalizeParentReplies } from './notebook-parent-replies.js';
 import { retainedExperienceConfirmations } from './notebook-experience-grid-model.js';
-import { emptyRecord, normalizeRecord, parseSourceText, parseConversationCandidates, contentReadiness, readiness, experienceStatus, toNeisRows, exportCsv, parsePeriods, withAttendanceMeetings, ATTENDANCE_TYPES, REASON_TYPES } from './notebook-model.js';
+import { emptyRecord, normalizeRecord, parseSourceText, parseConversationCandidates, contentReadiness, readiness, experienceStatus, toNeisRows, setRosterNames, exportCsv, parsePeriods, withAttendanceMeetings, ATTENDANCE_TYPES, REASON_TYPES } from './notebook-model.js';
 import { todaySeoul } from './model.js';
 import { seoulNow, schoolPeriodsForDate, formatSchoolPeriods, missedPeriods, lessonPeriodNumbers , setDayLessons, weekdayLessonCount } from './school-timetable.js';
 import { recognizeFiles, prepareAttachment } from './notebook-ocr.js';
@@ -108,6 +108,7 @@ function accept(result) {
   if(result.dailyExamEvents)state.examError='';
   if(result.dailyExamError)state.examError='대학별고사 일정을 불러오지 못했습니다. 최신 기록 불러오기를 눌러 주세요.';
   state.students = [...(result.students || [])].sort((a,b)=>a.studentId.localeCompare(b.studentId));
+  setRosterNames(state.students);
   state.parentReplies=normalizeParentReplies(result.parentReplies);
   if(result.authenticated&&result.reportImports&&typeof result.reportImports==='object'){
     state.serverReportImports=result.reportImports;

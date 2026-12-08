@@ -534,6 +534,9 @@ export function experienceStatus(input,today=todaySeoul()) {
 }
 
 /** Export only checked content, never the source text or image metadata. */
+let rosterNames = new Map();
+/** 명렬표의 현재 이름 — 기록에 남은 옛 이름 대신 나이스로 보낼 때 쓴다. */
+export function setRosterNames(students = []) { rosterNames = new Map((students || []).filter(s => s?.studentId && (s.studentName || s.name)).map(s => [s.studentId, s.studentName || s.name])); }
 export function toNeisRows(records) {
   if (!Array.isArray(records)) throw new Error('내보낼 기록 목록을 확인해 주세요.');
   const rows=[], seen=new Set(), attendanceKeys=new Map();
@@ -544,7 +547,7 @@ export function toNeisRows(records) {
     for (const date of dates) {
       if(record.neisConfirmedDates.includes(date))continue;
       const absencePeriods=record.attendanceType==='결석'?formatSchoolPeriods(lessonPeriodNumbers(schoolPeriodsForDate(date,record.lessonCount))):'';
-      const row={recordId:record.id,category:record.category,studentId:record.studentId,studentName:record.studentName,classNumber:record.classNumber,number:record.number,date,
+      const row={recordId:record.id,category:record.category,studentId:record.studentId,studentName:rosterNames.get(record.studentId)||record.studentName,classNumber:record.classNumber,number:record.number,date,
         attendanceType:record.attendanceType,reasonType:record.reasonType,periods:record.attendanceType==='결석'?(absencePeriods||record.periods):withAttendanceMeetings(record.periods,record.attendanceType,{date,lessonCount:record.lessonCount}),reason:record.reason,lessonCount:record.lessonCount||schoolPeriodsForDate(date).length};
       const key=JSON.stringify([row.category,row.studentId,row.studentName,row.date,row.attendanceType,row.reasonType,row.periods,row.reason]);
       if (seen.has(key)) continue;
